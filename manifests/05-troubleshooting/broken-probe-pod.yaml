@@ -1,0 +1,24 @@
+# Troubleshooting demo: misconfigured readinessProbe path (/readyz instead of /health)
+# Pod starts and runs, but never becomes Ready (0/1) because /readyz returns 404.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: vllm-probe-debug
+  namespace: ai-inference
+  labels:
+    app: vllm-probe-debug
+spec:
+  containers:
+    - name: api
+      image: vllm/vllm-openai:v0.6.6.post1
+      imagePullPolicy: IfNotPresent
+      command: ["python3", "-m", "http.server", "8000"]
+      ports:
+        - containerPort: 8000
+      readinessProbe:
+        httpGet:
+          path: /readyz
+          port: 8000
+        initialDelaySeconds: 2
+        periodSeconds: 3
+        failureThreshold: 2

@@ -1,0 +1,17 @@
+# Helm values for nvdp/nvidia-device-plugin with GPU time-slicing (4 shared replicas per GPU)
+# Note: Minikube with --driver=docker --container-runtime=docker --gpus=all sets nvidia as default runtime.
+
+config:
+  default: any
+  map:
+    any: |-
+      version: v1
+      flags:
+        migStrategy: none
+      sharing:
+        timeSlicing:
+          renameByDefault: false
+          failRequestsGreaterThanOne: false
+          resources:
+            - name: nvidia.com/gpu
+              replicas: 4

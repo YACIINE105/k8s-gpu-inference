@@ -1,0 +1,12 @@
+# Never commit secrets, tokens, kubeconfigs, or large video files
+*.env
+.env*
+*token*
+*secret*
+*kubeconfig*
+*.pem
+*.key
+*.mp4
+*.mkv
+*.log
+.DS_Store

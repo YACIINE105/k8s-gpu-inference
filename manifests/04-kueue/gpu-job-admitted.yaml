@@ -1,0 +1,49 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: gpu-worker-admitted
+  namespace: ai-inference
+  labels:
+    kueue.x-k8s.io/queue-name: gpu-local-queue
+    app: gpu-timeslice-demo
+spec:
+  suspend: true
+  backoffLimit: 1
+  template:
+    metadata:
+      labels:
+        app: gpu-timeslice-demo
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: cuda-worker
+          image: vllm/vllm-openai:v0.6.6.post1
+          imagePullPolicy: IfNotPresent
+          command:
+            - python3
+            - -c
+            - |
+              import time, subprocess, torch
+              print("=== GPU Time-Slicing Worker 1 (Admitted by Kueue) ===", flush=True)
+              print("CUDA available:", torch.cuda.is_available(), flush=True)
+              print("Device:", torch.cuda.get_device_name(0), flush=True)
+              # Allocate a modest ~128MB tensor and run periodic matmul alongside vLLM
+              a = torch.randn((4096, 4096), device="cuda", dtype=torch.float16)
+              b = torch.randn((4096, 4096), device="cuda", dtype=torch.float16)
+              for i in range(1, 91):
+                  c = torch.matmul(a, b)
+                  torch.cuda.synchronize()
+                  if i == 1 or i % 5 == 0:
+                      print(f"[iter {i}] matmul ok, mean={c.mean().item():.4f}", flush=True)
+                      out = subprocess.check_output(["nvidia-smi", "--query-gpu=name,memory.used,memory.total,utilization.gpu", "--format=csv,noheader"], text=True)
+                      print("nvidia-smi:", out.strip(), flush=True)
+                  time.sleep(5)
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "512Mi"
+              nvidia.com/gpu: "1"
+            limits:
+              cpu: "2"
+              memory: "2Gi"
+              nvidia.com/gpu: "1"
